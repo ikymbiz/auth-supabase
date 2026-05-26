@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase 認証テスト</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 400px; margin: 0 auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input { width: 100%; padding: 8px; box-sizing: border-box; }
+        button { padding: 10px 15px; margin-right: 5px; cursor: pointer; }
+        .status { margin-top: 20px; padding: 10px; background: #f0f0f0; border-radius: 4px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <h2>Supabase 認証デモ</h2>
+
+    <div id="auth-status" class="status">確認中...</div>
+
+    <br>
+
+    <div id="auth-form">
+        <div class="form-group">
+            <label for="email">メールアドレス:</label>
+            <input type="email" id="email" placeholder="example@email.com">
+        </div>
+        <div class="form-group">
+            <label for="password">パスワード:</label>
+            <input type="password" id="password" placeholder="6文字以上">
+        </div>
+        <button id="btn-signup">新規登録</button>
+        <button id="btn-signin">ログイン</button>
+    </div>
+
+    <div id="protected-content" class="hidden">
+        <h3>ログイン限定ページ</h3>
+        <p>ここにユーザーごとの情報を表示したり、Stripeの決済ボタンを置いたりします。</p>
+        <button id="btn-signout">ログアウト</button>
+    </div>
+
+    <script type="module">
+        // CDNからSupabaseの機能を読み込み
+        import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+        // 1. プロジェクト情報を埋め込み済み
+        const SUPABASE_URL = 'https://nzwpjsgxotjwmpknkufb.supabase.co'
+        const SUPABASE_ANON_KEY = 'sb_publishable_YhLto8OiL-IZp-sj4vZiuw_xyMpCcuC' 
+
+        // Supabaseの初期化
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+        // HTML要素の取得
+        const emailInput = document.getElementById('email')
+        const passwordInput = document.getElementById('password')
+        const btnSignUp = document.getElementById('btn-signup')
+        const btnSignIn = document.getElementById('btn-signin')
+        const btnSignOut = document.getElementById('btn-signout')
+        const authStatus = document.getElementById('auth-status')
+        const authForm = document.getElementById('auth-form')
+        const protectedContent = document.getElementById('protected-content')
+
+        // 2. ログイン状態の監視（状態が変わるたびに自動で実行される）
+        supabase.auth.onAuthStateChange((event, session) => {
+            if (session) {
+                // ログインしている場合
+                const user = session.user
+                authStatus.innerText = `ログイン中: ${user.email} (ID: ${user.id})`
+                authForm.classList.add('hidden')
+                protectedContent.classList.remove('hidden')
+            } else {
+                // ログインしていない場合
+                authStatus.innerText = 'ログインしていません（無料会員状態）'
+                authForm.classList.remove('hidden')
+                protectedContent.classList.add('hidden')
+            }
+        })
+
+        // 3. 新規登録処理
+        btnSignUp.addEventListener('click', async () => {
+            const email = emailInput.value
+            const password = passwordInput.value
+            
+            const { data, error } = await supabase.auth.signUp({ email, password })
+            
+            if (error) {
+                alert('登録エラー: ' + error.message)
+            } else {
+                alert('登録申請を受け付けました！メールボックスを確認してください。')
+            }
+        })
+
+        // 4. ログイン処理
+        btnSignIn.addEventListener('click', async () => {
+            const email = emailInput.value
+            const password = passwordInput.value
+            
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+            
+            if (error) {
+                alert('ログインエラー: ' + error.message)
+            }
+        })
+
+        // 5. ログアウト処理
+        btnSignOut.addEventListener('click', async () => {
+            const { error } = await supabase.auth.signOut()
+            if (error) alert('ログアウトエラー: ' + error.message)
+        })
+    </script>
+</body>
+</html>
